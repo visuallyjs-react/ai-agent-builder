@@ -1,8 +1,8 @@
 import  {ReactNode, useEffect, useState, useContext} from 'react';
 import {isNode, VisuallyJsModel, Vertex, Base, isPort, getDownstreamVertices} from "@visuallyjs/browser-ui";
-import { InspectorComponent } from "@visuallyjs/browser-ui-react";
+import { InspectorComponent, useInspector } from "@visuallyjs/browser-ui-react";
 import {Action, ActionList, ActionConfigurationProperty, Decision, DecisionCondition} from "./definitions";
-import {addCondition, deleteCondition} from "./model-operations";
+import {addCondition, deleteCondition, setTrigger} from "./model-operations";
 import {DeleteSomething} from "./components/DeleteNode";
 import {PopupContext} from "./App";
 
@@ -118,18 +118,23 @@ function DecisionInspector({decision, model}:{decision:any, model: VisuallyJsMod
 
 function DecisionConditionsSection({decision, model}:{decision:any, model: VisuallyJsModel}) {
     const {confirm} = useContext(PopupContext);
+    const inspector = useInspector();
 
     function doDeleteCondition(conditionId:string) {
         const port = decision.getPort(conditionId);
         const ds = getDownstreamVertices(port, false);
+        const remove = () => {
+            deleteCondition(decision, conditionId, model);
+            inspector?.$refresh();
+        };
         if (ds.length > 0) {
             confirm({
                 title: "Delete Condition?",
                 message: "This condition has downstream vertices which will also be deleted. Are you sure?",
-                onConfirm: () => deleteCondition(decision, conditionId, model)
+                onConfirm: remove
             });
         } else {
-            deleteCondition(decision, conditionId, model);
+            remove();
         }
     }
 
@@ -137,8 +142,15 @@ function DecisionConditionsSection({decision, model}:{decision:any, model: Visua
         <div className="vjs-inspector-field-row" style={{justifyContent: 'space-between', alignItems: 'center', display:"flex"}}>
             <h4>Conditions</h4>
             <button className="vjs-ai-button" onClick={() => {
-                addCondition(decision, model);
-                model.clearSelection();
+                const newId = addCondition(decision, model);
+                inspector?.$refresh();
+                requestAnimationFrame(() => {
+                    const input = document.querySelector(`input[vjs-port="${newId}"]`) as HTMLInputElement | null;
+                    if (input) {
+                        input.focus();
+                        input.select();
+                    }
+                });
             }} title="Add Condition">
                 Add Condition
             </button>
@@ -173,7 +185,57 @@ function AgentInspector({agent, model}:{agent:any, model: VisuallyJsModel}) {
     </>
 }
 
+function TriggerInspector({trigger, model}:{trigger:any, model: VisuallyJsModel}) {
+    const {openActionBrowser} = useContext(PopupContext);
+
+    return <>
+        <InspectorHeader model={model}>
+            <h3>{trigger.data.provider ? `${trigger.data.provider} Trigger` : 'Trigger'}</h3>
+        </InspectorHeader>
+        <div className="vjs-inspector-properties">
+            <div className="vjs-inspector-field">
+                <label>Name</label>
+                <input type="text" vjs-att="name" placeholder="Name"/>
+            </div>
+            <div className="vjs-inspector-field">
+                <label>Summary</label>
+                <textarea vjs-att="summary" placeholder="Summary" rows={3}/>
+            </div>
+
+            <div className="vjs-inspector-divider"
+                 style={{margin: '15px 0', borderTop: '1px solid #eee'}}></div>
+
+            <div className="vjs-inspector-field">
+                <label>Trigger Event</label>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px'}}>
+                    <span style={{fontSize: '14px', color: '#4b5563'}}>
+                        {trigger.data.provider ? `${trigger.data.provider} — ${trigger.data.trigger}` : 'Not configured'}
+                    </span>
+                    <button className="vjs-ai-button" onClick={() => {
+                        openActionBrowser(
+                            { action: "set-trigger", obj: trigger, model },
+                            (item) => setTrigger(trigger, model, item)
+                        );
+                    }}>
+                        Change Trigger
+                    </button>
+                </div>
+            </div>
+        </div>
+    </>
+}
+
 function InspectorBody({children, model}:{children:ReactNode|Array<ReactNode>, model:VisuallyJsModel}) {
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                model.clearSelection();
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [model]);
+
     return <div className="modal-overlay" onClick={() => model.clearSelection()}>
         <div className="modal-content inspector-modal" onClick={e => e.stopPropagation()}>
             <div className="vjs-ai-inspector">
@@ -218,7 +280,11 @@ export default function AIAgentInspector() {
                         </InspectorBody>
                     );
                 } else {
-                    if (current.type === "decision") {
+                    if (current.type === "trigger") {
+                        return (<InspectorBody model={model}>
+                            <TriggerInspector trigger={current} model={model}/>
+                        </InspectorBody>)
+                    } else if (current.type === "decision") {
                         return (<InspectorBody model={model}>
                             <DecisionInspector decision={current as unknown as Decision} model={model}/>
                         </InspectorBody>)

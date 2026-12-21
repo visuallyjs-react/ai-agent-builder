@@ -14,7 +14,7 @@ import ConfirmModal from "./components/ConfirmModal";
 export const PopupContext = createContext<{
     activePopupNodeId: string | null;
     setActivePopupNodeId: (id: string | null) => void;
-    confirm: (options: { title: string; message: string; onConfirm: () => void }) => void;
+    confirm: (options: { title: string; message: string; confirmLabel?: string; hideCancel?: boolean; onConfirm: () => void }) => void;
     openActionBrowser: (context: any, onSelect: (item: any) => void) => void;
 }>({
     activePopupNodeId: null,
@@ -34,6 +34,8 @@ export default function App({url}: {url: string}) {
         isOpen: boolean;
         title: string;
         message: string;
+        confirmLabel?: string;
+        hideCancel?: boolean;
         onConfirm: () => void;
     }>({
         isOpen: false,
@@ -42,11 +44,13 @@ export default function App({url}: {url: string}) {
         onConfirm: () => {}
     });
 
-    const confirm = (options: { title: string; message: string; onConfirm: () => void }) => {
+    const confirm = (options: { title: string; message: string; confirmLabel?: string; hideCancel?: boolean; onConfirm: () => void }) => {
         setConfirmOptions({
             isOpen: true,
             title: options.title,
             message: options.message,
+            confirmLabel: options.confirmLabel,
+            hideCancel: options.hideCancel,
             onConfirm: () => {
                 options.onConfirm();
                 setConfirmOptions(prev => ({ ...prev, isOpen: false }));
@@ -65,6 +69,17 @@ export default function App({url}: {url: string}) {
     useEffect(() => {
         activePopupNodeIdRef.current = activePopupNodeId;
     }, [activePopupNodeId]);
+
+    useEffect(() => {
+        if (!showBrowser) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setShowBrowser(false);
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [showBrowser]);
 
     function addAction(obj: Vertex, model: VisuallyJsModel) {
         setActionBrowserContext({
@@ -152,7 +167,9 @@ export default function App({url}: {url: string}) {
                 <ConfirmModal 
                     isOpen={confirmOptions.isOpen} 
                     title={confirmOptions.title} 
-                    message={confirmOptions.message} 
+                    message={confirmOptions.message}
+                    confirmLabel={confirmOptions.confirmLabel}
+                    hideCancel={confirmOptions.hideCancel}
                     onConfirm={confirmOptions.onConfirm} 
                     onCancel={() => setConfirmOptions(prev => ({ ...prev, isOpen: false }))} 
                 />

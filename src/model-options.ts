@@ -26,7 +26,7 @@ const modelOptions:ModelOptions = {
     },
     portUpdater:(data:ObjectData, _nodeOrGroup:Node|Group, portTypes:Array<Port>):ObjectData => {
         return Object.assign(data, {
-            conditions:ports.map(p => p.data)
+            conditions:portTypes.map(p => p.data)
         })
     },
     events:{

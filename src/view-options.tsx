@@ -23,7 +23,14 @@ export default function getViewOptions(selectTrigger:(obj:Node, model:VisuallyJs
         vertices: {
             nodeTypes:{
                 trigger: {
-                    jsx: (ctx:JsxWrapperProps<any>) => <TriggerNode {...ctx} selectTrigger={selectTrigger} />
+                    jsx: (ctx:JsxWrapperProps<any>) => <TriggerNode {...ctx} selectTrigger={selectTrigger} />,
+                    events: {
+                        [EVENT_TAP]: (p:any) => {
+                            if (p.obj.data.provider && p.obj.data.trigger) {
+                                p.model.setSelection(p.obj)
+                            }
+                        }
+                    }
                 },
                 decision: {
                     jsx: (ctx:JsxWrapperProps<any>) => DecisionNode(ctx),

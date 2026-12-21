@@ -1,13 +1,28 @@
 
+import { useEffect } from "react";
+
 interface ConfirmModalProps {
     isOpen: boolean;
     title: string;
     message: string;
+    confirmLabel?: string;
+    hideCancel?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
 }
 
-export default function ConfirmModal({ isOpen, title, message, onConfirm, onCancel }: ConfirmModalProps) {
+export default function ConfirmModal({ isOpen, title, message, confirmLabel = "Delete", hideCancel = false, onConfirm, onCancel }: ConfirmModalProps) {
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                onCancel();
+            }
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [isOpen, onCancel]);
+
     if (!isOpen) return null;
 
     return (
@@ -25,11 +40,13 @@ export default function ConfirmModal({ isOpen, title, message, onConfirm, onCanc
                     </p>
                 </div>
                 <div className="vjs-inspector-footer" style={{ gap: '12px' }}>
-                    <button className="vjs-ai-button vjs-ai-cancel-button" onClick={onCancel}>
-                        Cancel
-                    </button>
-                    <button className="vjs-ai-button vjs-ai-danger-button"
-                        onClick={onConfirm}>Delete</button>
+                    {!hideCancel && (
+                        <button className="vjs-ai-button vjs-ai-cancel-button" onClick={onCancel}>
+                            Cancel
+                        </button>
+                    )}
+                    <button className={`vjs-ai-button ${hideCancel ? '' : 'vjs-ai-danger-button'}`}
+                        onClick={onConfirm}>{confirmLabel}</button>
                 </div>
             </div>
         </div>
