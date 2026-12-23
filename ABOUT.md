@@ -8,6 +8,8 @@ ready: true
 
 Visually design AI agent workflows with configurable triggers, actions from third-party providers, conditional branching, custom agent prompts and skills, automatic layout and a property inspector for configuring individual steps.
 
+> **For coding agents.** This guide explains how the starter works and where to make changes. If you already have it running, jump to [Architecture](#architecture).
+
 ## Architecture
 
 [App](src/App.tsx) wraps the VisuallyJs surface in `SurfaceProvider`. The model owns nodes, ports and connections. React tracks the active popup, action browser and confirmation dialog. `PopupContext` lets nested controls request these dialogs with callbacks that know which object to change.
